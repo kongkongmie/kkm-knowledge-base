@@ -1,0 +1,27 @@
+name: 打包知识库
+on:
+  push:
+    branches: [main]
+    paths: ['条目/**', '打包.mjs', '.github/workflows/pack.yml']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: pack
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 校验
+        run: node 打包.mjs --check
+      - name: 生成并提交 knowledge.json
+        if: github.event_name != 'pull_request'
+        run: |
+          node 打包.mjs
+          git add knowledge.json
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "自动打包 knowledge.json"
+          git push
